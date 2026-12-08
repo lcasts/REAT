@@ -147,7 +147,7 @@ compress_lon = .5                   # Spatial bin width in longitude [deg]
 #-------------------------------------
 calculate_emissions = True         # Include emission calculation in the trajectory run
 use_emission_indices = True         # Tabulated indices from emission_indices.xlsx
-emission_index_method = "elemental"  # "stoichiometric" or "elemental"
+emission_index_method = "elemental"  # "stoichiometric", "elemental" or "REAT" (READ inventory mean, 5 km bands)
 use_nasa_cea = True                 # Material combustion via NASA CEA
 use_cantera = False                 # Material combustion via Cantera instead of NASA CEA
 calculate_nox = True                # Air shock NOx
