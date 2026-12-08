@@ -1,6 +1,7 @@
 """Backward compatibility for configuration names renamed in REAT V1.1.0.
 
-V1.1.0 renamed "emission factors" to "emission indices" (as in LEAT V1.2.0).
+V1.1.0 renamed "emission factors" to "emission indices" (as in LEAT V1.2.0)
+and added the open-source NASA CEA backend (cea_backend, cea_open_folder_path).
 A config.py from an older version still works: the old names are mapped to the
 new ones and a FutureWarning is shown. Options added in V1.1.0 that are missing
 in an older config.py get their default value (see CONFIG_DEFAULTS) with a warning.
@@ -30,6 +31,8 @@ CONFIG_DEFAULTS = {
     "emission_index_method": "elemental",
     "file_name_emission_indices": "emission_indices.xlsx",
     "sheet_name_emission_indices": "Emission_Indices",
+    "cea_backend": "open",
+    "cea_open_folder_path": "NASA_CEA/open/",
 }
 
 

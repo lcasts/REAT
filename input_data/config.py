@@ -160,6 +160,7 @@ Pr_turb = 0.9                       # Prandtl turbulent, for the recovery temper
 
 #### NASA CEA Config ####
 #-------------------------------------
+cea_backend = "open"                    # open: open-source NASA CEA v3.3.4 in cea_open_folder_path (shipped for Windows); fcea2: FCEA2.exe in nasa_cea_folder_path
 trace = "1.e-15"                        # CEA trace limit
 problem_material_combustion = "tp"      # tp, hp
 problem_hotgas_calculation = "shock"       # tp/hp: equilibrium at the perfect-gas post-shock state; shock: CEA does the jump itself
@@ -201,7 +202,8 @@ output_data_folder_path_trajectory = 'output_data/trajectory'
 output_data_folder_path_nasa_cea = 'output_data/emissions'
 output_data_folder_path_excel = 'output_data/data_raw/excel/'
 output_data_folder_path_raw = 'output_data/data_raw/txt/'
-nasa_cea_folder_path = r'NASA_CEA/'
+nasa_cea_folder_path = r'NASA_CEA/'             # FCEA2.exe, thermo.lib, trans.lib for cea_backend = "fcea2"
+cea_open_folder_path = r'NASA_CEA/open/'        # cea(.exe), thermo.lib, trans.lib for cea_backend = "open" (python scripts/get_cea.py)
 
 #### Tags ####
 #-------------------------------------

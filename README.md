@@ -23,9 +23,10 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 
 - Include NASA CEA Software:
 
-  - To calculate the emissions in more detail using NASA CEA you need to put all the software files of the Win Gui into the folder `/NASA_CEA`.
-  - You can still calculate the trajectory and using emission indices, if you don't have access to the NASA CEA Software.
-  - If you do not have access to a running version of NASA CEA you can request one over this link: `https://software.nasa.gov/software/LEW-17687-1`.
+  - Since V1.1.0 REAT uses the open-source NASA CEA v3.3.4 (`https://github.com/nasa/cea`, Apache License 2.0) by default (`cea_backend = "open"` in `config.py`). The unmodified Windows x64 build is shipped in `NASA_CEA/open/` together with its licence and notice files. On Linux and macOS run `python scripts/get_cea.py` once; it downloads the build of the same release for your platform into `NASA_CEA/open/` and checks the SHA-256 checksums.
+  - The former closed FCEA2 can still be used with `cea_backend = "fcea2"`: put `FCEA2.exe`, `thermo.lib` and `trans.lib` into `/NASA_CEA` (available on request at `https://software.nasa.gov/software/LEW-17687-1`).
+  - REAT writes the same CEA input files for both backends; `scripts/cea_interface.py` adapts them for v3 and reads its output into the same format. Example_Falcon_9_pyDRAMA (NASA CEA tp, NOx with the CEA shock problem): total emissions within 0.001 %, NO within 0.03 % of FCEA2; with `problem_hotgas_calculation = "hp"` within 0.003 % for the main species. Larger relative deviations only occur for trace species below 0.02 kg in total (Cl and Fe compounds), because FCEA2 prints mass fractions with 5 digits and v3 with full precision. v3 writes no `.plt` files.
+  - You can still calculate the trajectory and use emission indices without NASA CEA.
 
 - Update all required data files in the `input_data` folder:
 
@@ -132,18 +133,22 @@ The dissertation varies `x_ab` from 1.1 to 16; the default is 4.
 │   ├── folder_to_SCARAB_or_DEBRISK_output # Optional
 │   ├── example_trajectory_ballistic.csv  # Optional
 │   └── Starship_IFT_13_trajectory_reconstructed.csv  # Use case
-├── NASA_CEA/                   # NASA CEA tool and related files
+├── NASA_CEA/                   # FCEA2 files (optional, cea_backend = "fcea2")
+│   └── open/                   # Open-source NASA CEA v3.3.4 (Windows build, LICENSE.txt, NOTICE.txt)
 ├── output_data/                # Folder for storing output results
 │   ├── data_raw/               # Raw output files
 │   ├── emissions/              # Emission results
 │   ├── trajectory/             # Trajectory and atmospheric data
 ├── scripts/                    # Helper scripts
+│   ├── cea_interface.py        # Runs NASA CEA (open-source v3.3.4 or FCEA2) and reads its output
+│   ├── config_compat.py        # Old config names and defaults for options added in V1.1.0
 │   ├── data_processing.py
 │   ├── emissions.py
+│   ├── get_cea.py              # Downloads NASA CEA v3.3.4 for Linux and macOS
 │   └── trajectory.py
 ├── changelog.txt               # Version history
 ├── cleanup_output_data.py      # Script to clear output data
-├── LICENSE.txt                 # Software License Agreement
+├── LICENSE                     # Software License Agreement
 ├── main.py                     # Main entry point for the tool
 ├── README.md                   # Main README
 └── requirements.txt            # Required Python Modules

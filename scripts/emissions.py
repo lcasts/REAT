@@ -12,6 +12,7 @@ import warnings
 import pandas as pd
 import ast
 from scripts.trajectory import calculate_atmosphere_traj
+from scripts import cea_interface
 from ast import literal_eval
 import numpy as np
 from scipy.integrate import odeint
@@ -22,8 +23,8 @@ warnings.filterwarnings("ignore", category=UserWarning, module="openpyxl")
 # Suppress FutureWarnings
 warnings.simplefilter(action='ignore', category=FutureWarning)
 
-# NASA CEA executable, normpath because Windows rejects forward slashes in a relative program path
-nasa_cea_executable = os.path.normpath(nasa_cea_folder_path + nasa_cea_exe)
+# NASA CEA executable of the selected backend (cea_backend in config.py), see scripts/cea_interface.py
+nasa_cea_executable = cea_interface.executable()
 
 # Cantera only searches its data folder and the working directory, so add input_data/
 ct.add_directory(input_data_folder_path)
@@ -303,15 +304,16 @@ def read_shock_out(filename, station=None):
     block = lines[i0:i1]
 
     # State values; 'mach' stays empty and is only kept to match the six 'plot' header rows
+    # Labels of FCEA2 and of the open-source CEA v3 (case-insensitive, e.g. 'P, BAR' / 'P, bar')
     wanted = [("p", r"^\s*P, BAR\s+(.+)$"),
               ("t", r"^\s*T, K\s+(.+)$"),
-              ("rho", r"^\s*RHO, KG/CU M\s+(.+)$"),
+              ("rho", r"^\s*(?:RHO, KG/CU M|rho, kg/m\^3)\s+(.+)$"),
               ("H", r"^\s*H, KJ/KG\s+(.+)$"),
-              ("s", r"^\s*S, KJ/\(KG\)\(K\)\s+(.+)$")]
+              ("s", r"^\s*S, (?:KJ/\(KG\)\(K\)|kJ/\(kg-K\))\s+(.+)$")]
     params = {}
     for key, pattern in wanted:
         for l in block:
-            m = re.match(pattern, l)
+            m = re.match(pattern, l, re.IGNORECASE)
             if m:
                 params[key] = cea_float(m.group(1))
                 break
@@ -339,15 +341,16 @@ def read_shock_out(filename, station=None):
         parts = stripped.split()
         if len(parts) < 2:
             continue
-        fractions[parts[0]] = cea_float(parts[1])
+        # The open-source CEA writes species without the '*' of FCEA2, add it for the same names
+        fractions[cea_interface.species_name(parts[0])] = cea_float(parts[1])
 
     # Post-shock Mach number from CEA, stagnation state from the isentropic deceleration of station 2
     extra = {}
-    for key, pattern in [("u2", r"^\s*U[25], M/SEC\s+(.+)$"),
-                         ("son_vel", r"^\s*SON VEL,M/SEC\s+(.+)$"),
-                         ("gammas", r"^\s*GAMMAs\s+(.+)$")]:
+    for key, pattern in [("u2", r"^\s*U[25], M(?:/SEC|/s)\s+(.+)$"),
+                         ("son_vel", r"^\s*(?:SON VEL,M/SEC|Son\. Vel\., m/s)\s+(.+)$"),
+                         ("gammas", r"^\s*GAMMA_?s\s+(.+)$")]:
         for l in block:
-            m = re.match(pattern, l)
+            m = re.match(pattern, l, re.IGNORECASE)
             if m:
                 extra[key] = cea_float(m.group(1))
                 break
@@ -430,18 +433,10 @@ def run_material_wake(filename, df_products, df_hotgas, t_ab, p_ab, p_2, p_atm, 
     with open(wake_filename + ".inp", "w") as file:
         file.write(line)
 
-    process = subprocess.Popen(
-        [nasa_cea_executable],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE,
-    )
-    process.stdin.write(f"{wake_filename}\n".encode())
-    process.stdin.close()
-    process.wait()
+    returncode, message = cea_interface.run_cea(wake_filename)
     try:
-        if process.returncode != 0:
-            raise RuntimeError(process.stderr.read().decode())
+        if returncode != 0:
+            raise RuntimeError(message)
         df_wake = readCEA(wake_filename)
         if all_scenarios == False:
             save_files(wake_filename)
@@ -673,13 +668,10 @@ def get_material_data(material, df_material_data):
 
 # Copy necessary files to run NASA CEA in main directory
 def init_directory():
-    # Copy thermo.lib and trans.lib into the working directory for NASA CEA
-    files_to_copy = ["thermo.lib", "trans.lib"]
-    for file in files_to_copy:
-        try:
-            shutil.copy("NASA_CEA" + "/" + file, ".")
-        except FileNotFoundError:
-            pass
+    # Copy thermo.lib and trans.lib of the selected CEA backend into the working directory
+    if use_nasa_cea or (calculate_nox and nox_method == "nasa_cea"):
+        cea_interface.check_installation()
+    cea_interface.copy_libraries()
 
 # Save files to output data as backup
 def save_files(filename):
@@ -890,6 +882,9 @@ def readCEA(filename):
     # A shock problem has one MASS FRACTIONS block per station, so read them separately
     if "SHOCK WAVE PARAMETERS ASSUMING" in data:
         return read_shock_out(filename)
+    # The open-source CEA writes no .plt file and another .out layout
+    if cea_interface.backend() == "open":
+        return cea_interface.read_out(filename)
 
     output_df = read_problem()
 
@@ -1437,20 +1432,10 @@ def run_nasa_cea(df_trajaerodata, df_emission_indices, df_material_data, scenari
                 try:
                     create_inp_file(afterburning_filename,None, t_atm, p_atm, t_mat, t_stag, p_stag, t_air, t_ab, p_ab, rof_ab, df_material_massfractions, df_air_massfractions_react)
 
-                    process = subprocess.Popen(
-                        [nasa_cea_executable],
-                        stdin=subprocess.PIPE,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.PIPE
-                    )
-
-                    process.stdin.write(f"{input_file_path}\n".encode())
-                    process.stdin.close()
-                    process.wait()
-
-                    if process.returncode != 0:
-                        error_message = process.stderr.read().decode()
-                        print("Error while executing NASA CEA:", error_message)
+                    returncode, error_message = cea_interface.run_cea(input_file_path)
+                    if returncode != 0:
+                        # retry or fall back to the emission indices in the except branch below
+                        raise RuntimeError(f"NASA CEA failed: {error_message}")
 
 
                     df_output = readCEA(output_file_path)
@@ -1788,19 +1773,10 @@ def run_nasa_cea_scarab(df_trajaerodata, df_emission_indices, df_material_data, 
                     try:
                         create_inp_file(afterburning_filename, None, t_atm, p_atm, t_mat, t_stag, p_stag, t_air, t_ab, p_ab, rof_ab, df_material_massfractions, df_air_massfractions_react)
 
-                        process = subprocess.Popen(
-                            [nasa_cea_executable],
-                            stdin=subprocess.PIPE,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.PIPE
-                        )
-                        process.stdin.write(f"{input_file_path}\n".encode())
-                        process.stdin.close()
-                        process.wait()
-
-                        if process.returncode != 0:
-                            error_message = process.stderr.read().decode()
-                            print("Error while executing NASA CEA:", error_message)
+                        returncode, error_message = cea_interface.run_cea(input_file_path)
+                        if returncode != 0:
+                            # retry or fall back to the emission indices in the except branch below
+                            raise RuntimeError(f"NASA CEA failed: {error_message}")
 
                         df_output = readCEA(output_file_path)
                         if all_scenarios == False:
@@ -2267,19 +2243,10 @@ def run_cantera_material_combustion(t_ab, p_ab, rof_ab, df_material_massfraction
 
 def run_cea_case(filename):
     """Run NASA CEA on <filename>.inp and return the parsed output; raises if CEA fails."""
-    process = subprocess.Popen(
-        [nasa_cea_executable],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE
-    )
-    process.stdin.write(f"{filename}\n".encode())
-    process.stdin.close()
-    process.wait()
+    returncode, message = cea_interface.run_cea(filename)
     try:
-        if process.returncode != 0:
-            raise RuntimeError(f"NASA CEA exited with code {process.returncode}: "
-                               f"{process.stderr.read().decode()}")
+        if returncode != 0:
+            raise RuntimeError(f"NASA CEA exited with code {returncode}: {message}")
         df_output = readCEA(filename)
         if all_scenarios == False:
             save_files(filename)
