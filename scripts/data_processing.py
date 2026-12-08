@@ -963,7 +963,21 @@ def extract_metadata_and_data(filepath):
                 metadata['FileType'] = 'trajectory'
             elif 'aerothermal history file' in line:
                 metadata['FileType'] = 'aerothermal'
-        
+            elif 'SESAM' in line:
+                # e.g. '---- DRAMA ( SESAM 2.2.0 ) ----': SESAM 2.1.x = DRAMA 3, 2.2.x = DRAMA 4
+                match = re.search(r"SESAM\s+([\d.]+)", line)
+                if match:
+                    metadata['SESAM'] = match.group(1)
+
+        # Column names from the header line '#  Time [s]  Altitude [km] ...': names are separated by
+        # two or more blanks or follow a unit '[...]'. DRAMA 4 added columns (Rad Cooling, DynPressure, Load Factor).
+        for line in lines:
+            stripped = line.lstrip('#').strip()
+            if stripped.startswith('Time [s]'):
+                metadata['Columns'] = [name for part in re.split(r"\s{2,}", stripped)
+                                       for name in re.split(r"(?<=\])\s+", part)]
+                break
+
         # Extract data starting after header
         data_start = None
         for idx, line in enumerate(lines):
@@ -1194,13 +1208,22 @@ def compress_trajaerodata_scarab_dataframe(df_trajaerodata, compress_method, com
 
     return compressed
 
+def columns_from_header(metadata, data, default_columns):
+    """Column names of a DRAMA output file: from its header line if they match the data, else the defaults."""
+    columns = metadata.get('Columns')
+    n_values = len(data[0]) if data else None
+    if columns and (n_values is None or len(columns) == n_values):
+        return columns
+    return default_columns
+
+
 #Ectxtrat Data from Trajectory and Aerothermal Files
 def process_files(aerothermal_file, trajectory_file, reentry_time, pydrama_results_folder=None):
     # Extract data and metadata from files
     aero_meta, aero_data = extract_metadata_and_data(aerothermal_file)
     traj_meta, traj_data = extract_metadata_and_data(trajectory_file)
 
-    # Define column names for both files
+    # Column names of DRAMA 3 (SESAM 2.1); used if the file has no readable header line
     aero_columns = [
         'Time [s]', 'Altitude [km]', 'Temp [K]', 'Mass [kg]', 'Thick [mm]',
         'Convective Heat [W]', 'Radiative Heat [W]', 'Oxidation Heat [W]',
@@ -1218,6 +1241,10 @@ def process_files(aerothermal_file, trajectory_file, reentry_time, pydrama_resul
             'Downrange [km]', 'Drag', 'Lift', 'Side', 'Knudsen', 'Mach',
             'Flight Path [deg]', 'Heading [deg]'
         ]
+
+    # DRAMA 4 (SESAM 2.2) writes additional columns, so take the names from the file header
+    aero_columns = columns_from_header(aero_meta, aero_data, aero_columns)
+    traj_columns = columns_from_header(traj_meta, traj_data, traj_columns)
 
     # Create DataFrames
     df_aero = pd.DataFrame(aero_data, columns=aero_columns)
