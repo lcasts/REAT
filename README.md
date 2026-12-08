@@ -2,9 +2,9 @@
 
 ### _Re-entry Emission Assessment Tool_
 
-REAT is a Python-based tool licensed under the GNU Affero General Public License v3.0. The licence can be found in LICENCE.md. It is designed to calculate the global emissions of specified re-entering space transportation vehicles. By combining trajectory simulation, atmospheric modeling, emission inventories, and optional integrating NASA's Chemical Equilibrium Analysis (CEA), it provides detailed insights into re-entry vehicle emissions. The program is highly customizable and supports both simplified and advanced emission calculations. It should be noted that the re-entry and emission calculation is currently subject to great uncertainties and therefore the results should be considered with caution.
+REAT is a Python-based tool licensed under the GNU Affero General Public License v3.0. The licence can be found in LICENSE. For licensing outside the AGPL v3.0 (e.g. use in closed-source or commercial software), please contact jan-steffen.fischer[at]irs.uni-stuttgart.de. It is designed to calculate the global emissions of specified re-entering space transportation vehicles. By combining trajectory simulation, atmospheric modeling, emission inventories, and optional integrating NASA's Chemical Equilibrium Analysis (CEA), it provides detailed insights into re-entry vehicle emissions. The program is highly customizable and supports both simplified and advanced emission calculations. It should be noted that the re-entry and emission calculation is currently subject to great uncertainties and therefore the results should be considered with caution.
 REAT is a scientific project and if you use it for publications or presentations in science, please support the project by citing the tool as following:
-Jan-Steffen Fischer and Sebastian Winterhoff and Stefanos Fasoulas, Re-entry Emission Assessment Tool (REAT). University of Stuttgart. 2026. Available: https://github.com/lcasts/REAT
+Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoulas, Re-entry Emission Assessment Tool (REAT), Version 1.1.0. University of Stuttgart. 2026. Available: https://github.com/lcasts/REAT
 
 ---
 
@@ -190,6 +190,7 @@ The dissertation varies `x_ab` from 1.1 to 16; the default is 4.
 
 ## **Contact**
 - If you have questions, remarks or wishes please contact us under jan-steffen.fischer[at]irs.uni-stuttgart.de
+- For licensing outside the GNU Affero General Public License v3.0 (e.g. use in closed-source or commercial software), please contact the same address.
 
 ---
 
