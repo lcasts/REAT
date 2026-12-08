@@ -1,5 +1,10 @@
 Changelog containing the version history and information on new features
 
+V1.1.0 (unreleased)
+Changed
+- "Emission factors" renamed to "emission indices", as in LEAT V1.2.0: use_emission_indices, emission_index_method, file_name_emission_indices, sheet_name_emission_indices, input_data/emission_indices.xlsx (sheet Emission_Indices), output files EMIS_<scenario>_Emission_Indices*.csv, emissions.emission_indices() and emissions.emission_indices_scarab(). Old config names, file and sheet name still work with a FutureWarning (scripts/config_compat.py); emissions.emission_factors() and emission_factors_scarab() are kept as deprecated aliases. Results unchanged (Example_Falcon_9_pyDRAMA, emission indices and NASA CEA, compared with V1.0.0)
+- README: Felix Dorn in the citation, version in the citation, contact for licensing outside the AGPL v3.0
+
 V1.0.0 (2026-11)
 Added
 - Optional wake run on the combustion products (material_wake_temperature, hotgas_wake, wake_rof, material_wake_pressure); replaces the material quench run; off by default

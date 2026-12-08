@@ -95,16 +95,17 @@ def get_input_data():
         else:
             df_scenarios = df_scenarios.loc[df_scenarios.index.isin(user_defined_scenarios)]
 
-        #2) Import Emission Factors
-        df_emission_factors = pd.DataFrame()
-        if use_emission_factors or use_nasa_cea:
-            ef_path = os.path.join(input_data_folder_path, file_name_emission_factors)
-            df_emission_factors = pd.read_excel(ef_path, index_col=None, sheet_name=sheet_name_emission_factors)
-            df_emission_factors = df_emission_factors.fillna(0)
+        #2) Import Emission Indices
+        df_emission_indices = pd.DataFrame()
+        if use_emission_indices or use_nasa_cea:
+            from scripts.config_compat import resolve_input_file, resolve_sheet_name
+            ei_path = resolve_input_file(input_data_folder_path, file_name_emission_indices)
+            df_emission_indices = pd.read_excel(ei_path, index_col=None, sheet_name=resolve_sheet_name(ei_path, sheet_name_emission_indices))
+            df_emission_indices = df_emission_indices.fillna(0)
 
-            if 'notes' in df_emission_factors.columns:
+            if 'notes' in df_emission_indices.columns:
                 # Select columns up to (but not including) "notes"
-                df_emission_factors = df_emission_factors.loc[:, : "notes"].iloc[:, :-1]
+                df_emission_indices = df_emission_indices.loc[:, : "notes"].iloc[:, :-1]
 
         # 3) Import Material Data
         df_material_data = pd.DataFrame()
@@ -117,7 +118,7 @@ def get_input_data():
                 # Select columns up to (but not including) "notes"
                 df_material_data = df_material_data.loc[:, : "notes"].iloc[:, :-1]
 
-        return df_emission_factors, df_scenarios, df_material_data
+        return df_emission_indices, df_scenarios, df_material_data
 
     except Exception as e:
         handle_error(e, "get_input_data", "Input data could not be processed")     
@@ -367,7 +368,7 @@ def build_fragment_df(merge_fn, df_mas, df_tqm, df_trj, df_area, df_masmat):
                        df_masmat)
     return df_frag
 
-# Maps raw SCARAB material.lst names to the material names used in emission_factors.xlsx / material_data.xlsx
+# Maps raw SCARAB material.lst names to the material names used in emission_indices.xlsx / material_data.xlsx
 SCARAB_MATERIAL_NAME_MAP = {
     'aa7075'            : 'AA7075',
     'cfrp-m56-ud134'    : 'CFRP',
@@ -560,7 +561,7 @@ def scarab_input(df_scenarios, scenario_name):
     if unmapped_raw_materials:
         print(colors.BOLD + colors.YELLOW +
               f"Warning: materials {unmapped_raw_materials} are not in SCARAB_MATERIAL_NAME_MAP; "
-              f"keeping raw names, add them to the map in data_processing.py to align with emission_factors.xlsx." + colors.END)
+              f"keeping raw names, add them to the map in data_processing.py to align with emission_indices.xlsx." + colors.END)
 
     material_rename = {raw: f'{SCARAB_MATERIAL_NAME_MAP[raw]} [kg]' for raw in known_raw_materials}
     material_rename.update({raw: f'{raw} [kg]' for raw in unmapped_raw_materials})
@@ -1329,7 +1330,7 @@ def save_emission_results(emission_results, scenario_name,calculation_method):
     except Exception as e:
         handle_error(e, "save_emission_results", "Error finding required data.")
 
-# Column for the material-combustion temperature (filled in emissions.py; unused by emission-factor paths)
+# Column for the material-combustion temperature (filled in emissions.py; unused by emission-index paths)
 COL_T_AB = "Temp ab [K]"
 
 

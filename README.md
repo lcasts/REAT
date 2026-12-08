@@ -12,7 +12,7 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 
 - **Trajectory simulation**: Calculates detailed re-entry trajectories for each space transportation vehicle (either (semi-)ballistic for heat protected objects or with pydrama for destructive re-entries.)
 - **Atmospheric modeling**: Integrates environmental data from pymsis module based on NRLMSIS from Emmert et al. 2021 for accurate analysis.
-- **Emission analysis**: Computes emissions either using Emission Factors or NASA CEA or Cantera.
+- **Emission analysis**: Computes emissions either using Emission Indices or NASA CEA or Cantera.
 - **Customizable scenarios**: Easily specify re-entries, stages, and analysis parameters.
 
 ---
@@ -24,14 +24,14 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 - Include NASA CEA Software:
 
   - To calculate the emissions in more detail using NASA CEA you need to put all the software files of the Win Gui into the folder `/NASA_CEA`.
-  - You can still calculate the trajectory and using emission factors, if you don't have access to the NASA CEA Software.
+  - You can still calculate the trajectory and using emission indices, if you don't have access to the NASA CEA Software.
   - If you do not have access to a running version of NASA CEA you can request one over this link: `https://software.nasa.gov/software/LEW-17687-1`.
 
 - Update all required data files in the `input_data` folder:
 
   - All Excel Files include an extra README sheet for further informations.
   - `config.py`: Core configuration file to customize analysis.
-  - `emission_factors.xlsx` Definition of the emission factors for simplified calculation for a specific method and altitude.
+  - `emission_indices.xlsx` Definition of the emission indices for simplified calculation for a specific method and altitude (called `emission_factors.xlsx` before V1.1.0; old file, sheet and config names still work with a warning).
   - `material_data.xlxs` Definition of the structural materials and their composition for emission calculation.
   - `scenarios.xlsx` Definition of the re-entry initial state and vehicle parameters (optional columns `A_ref` and `A_ref_axial` for the broadside and nose-on reference areas of ballistic entries).
   - `aero_data.xlsx` Angle-of-attack schedule and C_D/L/D tables for ballistic entries.
@@ -42,7 +42,7 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 - Modify the `config.py` file to define your analysis:
   - **Scenarios**: Specify scenarios to process (`user_defined_scenarios` or all scenarios).
   - **Simulation**: Adjust numerical methods, tolerances, and simulation duration.
-  - **Emission settings**: Choose between simplified emission factors or NASA CEA or Cantera (preliminary) for structural emission calculations and NASA CEA or Cantera for NOx emission calculation.
+  - **Emission settings**: Choose between simplified emission indices or NASA CEA or Cantera (preliminary) for structural emission calculations and NASA CEA or Cantera for NOx emission calculation.
   - **Data compression**: Optimize runtime by compressing atmospheric data for ballistic trajectory calculation.
   - **Scenario file**: `file_name_scenarios` can also be set with the environment variable `REAT_SCENARIO_FILE`.
 
@@ -125,7 +125,7 @@ The dissertation varies `x_ab` from 1.1 to 16; the default is 4.
 │   ├── drama_model_folder\SARA\REENTRY\input
 │   │   ├── materials.xml       # Contains material data
 │   │   └── objects.xml         # Contains DRAMA model description
-│   ├── emission_factors.xlsx
+│   ├── emission_indices.xlsx
 │   ├── material_data.xlsx
 │   ├── scenarios.xlsx
 │   ├── aero_data.xlsx
@@ -175,7 +175,7 @@ The dissertation varies `x_ab` from 1.1 to 16; the default is 4.
 
 2. **Emission Calculation**:
    - For PyDrama, OwnDrama, OwnScarab and OwnDebrisk runs
-      - Emission calculation with either emission factors or NASA CEA TP (if added, can also be changed to HP), defined with either "use_emission_factors" or "use_nasa_cea" set as true.
+      - Emission calculation with either emission indices or NASA CEA TP (if added, can also be changed to HP), defined with either "use_emission_indices" or "use_nasa_cea" set as true.
       - The combustion temperature follows from `temp_factor` (default `roberts_lam`) and the interaction area from `x_ab` (default 4). With HP the column "Temp ab [K]" holds the CEA combustion temperature.
       - Optional wake run (`material_wake_temperature`): the combustion products are brought to a lower temperature in a second CEA TP run, optionally mixed with hot gas (`hotgas_wake`, `wake_rof`). It replaces the former quench run.
    - For OwnBallistic and Ballistic trajectories:

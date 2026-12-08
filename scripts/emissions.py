@@ -491,7 +491,7 @@ def create_inp_file_bal(filename, df=None, *args, problem_override=None):
     problem = problem_override or problem_hotgas_calculation
 
     if problem == "shock":
-        # Below Mach 1 CEA writes no MASS FRACTIONS block, so the callers fall back to the emission factors
+        # Below Mach 1 CEA writes no MASS FRACTIONS block, so the callers fall back to the emission indices
         if not np.isfinite(mach_1) or mach_1 < shock_mach_min:
             raise ValueError(
                 "Mach 1 = {} is below shock_mach_min = {}; NASA CEA computes no shock "
@@ -1021,8 +1021,8 @@ def run_cantera_bal(df_trajaerodata, df_scenarios, scenario_name):
     # Inert gases only change through the renormalisation over the mechanism's species
     return emission_results.drop(columns=['Ar', 'AR', 'He', 'HE'], errors='ignore')
 
-#### Emission Factors - Main Function
-def emission_factors(df_trajaerodata, df_emission_factors, scenario_name):
+#### Emission Indices - Main Function
+def emission_indices(df_trajaerodata, df_emission_indices, scenario_name):
     try:   
         init_directory()
         emission_results = df_trajaerodata
@@ -1037,7 +1037,7 @@ def emission_factors(df_trajaerodata, df_emission_factors, scenario_name):
 
         total_emissions = pd.DataFrame()
 
-        df_emission_factors['altitude_interval'] = df_emission_factors['altitude_interval'].apply(
+        df_emission_indices['altitude_interval'] = df_emission_indices['altitude_interval'].apply(
             lambda x: [float(i) for i in literal_eval(x)] if isinstance(x, str) else x
         )
 
@@ -1054,34 +1054,34 @@ def emission_factors(df_trajaerodata, df_emission_factors, scenario_name):
             massflow = row['d_m [kg]']
             time = row['Time [s]']
             
-            # Filter emission factors for the current material and method
-            df_emission_factor_material = df_emission_factors[
-                (df_emission_factors['material'] == row['Material']) & 
-                (df_emission_factors['method'] == emission_factor_method)
+            # Filter emission indices for the current material and method
+            df_emission_index_material = df_emission_indices[
+                (df_emission_indices['material'] == row['Material']) & 
+                (df_emission_indices['method'] == emission_index_method)
             ]
                     
 
             # Further filter by altitude interval
-            altitude_interval_match = df_emission_factor_material[
-                df_emission_factor_material['altitude_interval'].apply(
+            altitude_interval_match = df_emission_index_material[
+                df_emission_index_material['altitude_interval'].apply(
                     lambda x: x[0] <= row['Altitude [km]'] <= x[1] if isinstance(x, list) else False
                 )
             ]
 
             # Skip if no matching altitude interval
             if altitude_interval_match.empty:
-                print(f"No matching emission factors for altitude {row['Altitude [km]']} and material {row['Material']}")
+                print(f"No matching emission indices for altitude {row['Altitude [km]']} and material {row['Material']}")
                 continue
             
-            # Select the first matching row of emission factors
-            emission_factors_row = altitude_interval_match.iloc[0]
+            # Select the first matching row of emission indices
+            emission_indices_row = altitude_interval_match.iloc[0]
 
-            # Calculate emissions for each species based on emission factors
-            df_emission_factor_material_numeric = emission_factors_row.drop(
+            # Calculate emissions for each species based on emission indices
+            df_emission_index_material_numeric = emission_indices_row.drop(
                 ['material', 'method', 'altitude_interval']
             ).astype(float)
 
-            df_species_mass = df_emission_factor_material_numeric
+            df_species_mass = df_emission_index_material_numeric
             df_species_mass = df_species_mass.fillna(0)
 
             # Initialize a DataFrame to store species and their EI_species for the current row
@@ -1097,7 +1097,7 @@ def emission_factors(df_trajaerodata, df_emission_factors, scenario_name):
             # Update Black Carbon Emissions
             if calculate_black_carbon:
                 fuel_type = row['Material']
-                primary_bc = df_emission_factors[df_emission_factors['material'] == fuel_type].iloc[0]['BC_prim']
+                primary_bc = df_emission_indices[df_emission_indices['material'] == fuel_type].iloc[0]['BC_prim']
                 final_bc = primary_bc  # Additional calculations can be added if needed
                 combined_species = pd.concat(
                     [combined_species, pd.DataFrame({'species': ['BC'], 'EI_species': [final_bc]})],
@@ -1136,10 +1136,10 @@ def emission_factors(df_trajaerodata, df_emission_factors, scenario_name):
         return emission_results
         
     except Exception as e:
-        handle_error(e, "emission_factors", "Error in Emission Factors main function.")
+        handle_error(e, "emission_indices", "Error in Emission Indices main function.")
 
-# Emission factor calculation for scarab input with multiple materials per row
-def emission_factors_scarab(df_trajaerodata, df_emission_factors, scenario_name):
+# Emission index calculation for scarab input with multiple materials per row
+def emission_indices_scarab(df_trajaerodata, df_emission_indices, scenario_name):
     try:
         init_directory()
         emission_results = df_trajaerodata
@@ -1174,21 +1174,21 @@ def emission_factors_scarab(df_trajaerodata, df_emission_factors, scenario_name)
                 total_nox_emissions = _cantera_air_nox_block(filtered_rows_all)
 
         # parse altitude_interval
-        df_emission_factors = df_emission_factors.copy()
-        df_emission_factors['altitude_interval'] = df_emission_factors['altitude_interval'].apply(
+        df_emission_indices = df_emission_indices.copy()
+        df_emission_indices['altitude_interval'] = df_emission_indices['altitude_interval'].apply(
             lambda x: [float(i) for i in literal_eval(x)] if isinstance(x, str) else x
         )
 
         # meta/species columns
-        meta_cols = [c for c in ['material', 'method', 'altitude_interval'] if c in df_emission_factors.columns]
-        species_cols = [c for c in df_emission_factors.columns if c not in meta_cols]
-        df_emission_factors[species_cols] = df_emission_factors[species_cols].apply(pd.to_numeric, errors='coerce').fillna(0.0)
+        meta_cols = [c for c in ['material', 'method', 'altitude_interval'] if c in df_emission_indices.columns]
+        species_cols = [c for c in df_emission_indices.columns if c not in meta_cols]
+        df_emission_indices[species_cols] = df_emission_indices[species_cols].apply(pd.to_numeric, errors='coerce').fillna(0.0)
 
-        # Restrict to the configured emission_factor_method, otherwise the first matching row wins
-        df_emission_factors_method = df_emission_factors[df_emission_factors['method'] == emission_factor_method]
+        # Restrict to the configured emission_index_method, otherwise the first matching row wins
+        df_emission_indices_method = df_emission_indices[df_emission_indices['method'] == emission_index_method]
 
         # group EF by material for faster access
-        ef_by_material = {m: g.reset_index(drop=True) for m, g in df_emission_factors_method.groupby('material', dropna=False)}
+        ef_by_material = {m: g.reset_index(drop=True) for m, g in df_emission_indices_method.groupby('material', dropna=False)}
 
         # --- iterate filtered rows
         for idx, row in filtered_rows.iterrows():
@@ -1206,10 +1206,10 @@ def emission_factors_scarab(df_trajaerodata, df_emission_factors, scenario_name)
                 if massflow <= 0:
                     continue
 
-                # emission factors for this material
+                # emission indices for this material
                 ef_tbl = ef_by_material.get(mat_name)
                 if ef_tbl is None or ef_tbl.empty:
-                    print(f"No emission factors for material '{mat_name}'.")
+                    print(f"No emission indices for material '{mat_name}'.")
                     continue
 
                 # altitude interval match
@@ -1219,13 +1219,13 @@ def emission_factors_scarab(df_trajaerodata, df_emission_factors, scenario_name)
                     )
                 ]
                 if altitude_interval_match.empty:
-                    print(f"No matching emission factors for altitude {altitude} and material {mat_name}")
+                    print(f"No matching emission indices for altitude {altitude} and material {mat_name}")
                     continue
 
-                emission_factors_row = altitude_interval_match.iloc[0]
+                emission_indices_row = altitude_interval_match.iloc[0]
 
                 # numeric EI series
-                ei_series = emission_factors_row[species_cols].astype(float).fillna(0.0)
+                ei_series = emission_indices_row[species_cols].astype(float).fillna(0.0)
 
                 # optional thresholding (uses global 'threshold' if you defined it elsewhere)
                 try:
@@ -1241,7 +1241,7 @@ def emission_factors_scarab(df_trajaerodata, df_emission_factors, scenario_name)
                 except Exception:
                     use_bc = False
                 if use_bc and 'BC_prim' in ef_tbl.columns:
-                    bc_val = float(emission_factors_row.get('BC_prim', 0.0) or 0.0)
+                    bc_val = float(emission_indices_row.get('BC_prim', 0.0) or 0.0)
                     if 'BC' in ei_series.index:
                         ei_series.loc['BC'] = ei_series.loc['BC'] + bc_val
                     else:
@@ -1290,7 +1290,7 @@ def emission_factors_scarab(df_trajaerodata, df_emission_factors, scenario_name)
         return emission_results
 
     except Exception as e:
-        handle_error(e, "emission_factors", "Error in Emission Factors main function.")
+        handle_error(e, "emission_indices", "Error in Emission Indices main function.")
         # re-raise if you want callers to notice
         # raise
     finally:
@@ -1301,7 +1301,7 @@ def emission_factors_scarab(df_trajaerodata, df_emission_factors, scenario_name)
             pass
 
 #### NASA CEA Emissions - Main Function
-def run_nasa_cea(df_trajaerodata, df_emission_factors, df_material_data, scenario_name):
+def run_nasa_cea(df_trajaerodata, df_emission_indices, df_material_data, scenario_name):
     try:
         # Initialize results
         init_directory()
@@ -1427,7 +1427,7 @@ def run_nasa_cea(df_trajaerodata, df_emission_factors, df_material_data, scenari
 
             afterburning_filename = f"{scenario_name}_{row['ObjectName']}_{idx}_{int(altitude)}km_{int(time)}s"
 
-            # Retry once with t_ab clamped to max(t_mat, t_air) before using emission factors
+            # Retry once with t_ab clamped to max(t_mat, t_air) before using emission indices
             t_ab_first = t_ab          # initial value, in case the second attempt overwrites it
             t_out_hp = None            # CEA output temperature under 'hp'
             cea_success = False
@@ -1523,7 +1523,7 @@ def run_nasa_cea(df_trajaerodata, df_emission_factors, df_material_data, scenari
                         t_ab = max(t_mat, t_air)
                         print('t_ab new', t_ab)
                     else:
-                        print(f"NASA CEA error: {e} at time {time}s and material {mat_name}. Using {emission_factor_method} emission factors.")
+                        print(f"NASA CEA error: {e} at time {time}s and material {mat_name}. Using {emission_index_method} emission indices.")
 
             if cea_success and t_out_hp is not None:
                 t_ab_records[idx] = t_out_hp
@@ -1532,15 +1532,15 @@ def run_nasa_cea(df_trajaerodata, df_emission_factors, df_material_data, scenari
 
             if not cea_success:
                 mat_name = row.get('Material', 'Unknown')
-                if 'altitude_interval' in df_emission_factors.columns:
-                    df_emission_factor_material = df_emission_factors[
-                        (df_emission_factors['material'] == mat_name) &
-                        (df_emission_factors['method'] == emission_factor_method)
+                if 'altitude_interval' in df_emission_indices.columns:
+                    df_emission_index_material = df_emission_indices[
+                        (df_emission_indices['material'] == mat_name) &
+                        (df_emission_indices['method'] == emission_index_method)
                     ]
-                    print(f"Using emission factors for material {mat_name} at altitude {row['Altitude [km]']}")
+                    print(f"Using emission indices for material {mat_name} at altitude {row['Altitude [km]']}")
 
-                    altitude_interval_match = df_emission_factor_material[
-                        df_emission_factor_material['altitude_interval'].apply(
+                    altitude_interval_match = df_emission_index_material[
+                        df_emission_index_material['altitude_interval'].apply(
                             lambda x: (
                                 ast.literal_eval(x)[0] <= float(row['Altitude [km]']) <= ast.literal_eval(x)[1]
                                 if isinstance(x, str)
@@ -1550,17 +1550,17 @@ def run_nasa_cea(df_trajaerodata, df_emission_factors, df_material_data, scenari
                     ]
 
                     if altitude_interval_match.empty:
-                        print(f"No matching emission factors for altitude {row['Altitude [km]']} and material {mat_name}")
-                        print('df_emission_factor_material\n', df_emission_factor_material)
+                        print(f"No matching emission indices for altitude {row['Altitude [km]']} and material {mat_name}")
+                        print('df_emission_index_material\n', df_emission_index_material)
                         continue
 
-                emission_factors_row = altitude_interval_match.iloc[0]
+                emission_indices_row = altitude_interval_match.iloc[0]
 
-                df_emission_factor_material_numeric = emission_factors_row.drop(
+                df_emission_index_material_numeric = emission_indices_row.drop(
                     ['material', 'method', 'altitude_interval']
                 ).astype(float)
 
-                df_species_mass = df_emission_factor_material_numeric.fillna(0)
+                df_species_mass = df_emission_index_material_numeric.fillna(0)
 
                 combined_species = pd.DataFrame(columns=['species', 'EI_species'])
                 for species, mass in df_species_mass.items():
@@ -1572,7 +1572,7 @@ def run_nasa_cea(df_trajaerodata, df_emission_factors, df_material_data, scenari
 
                 if calculate_black_carbon:
                     fuel_type = row['Material']
-                    primary_bc = df_emission_factors[df_emission_factors['material'] == fuel_type].iloc[0]['BC_prim']
+                    primary_bc = df_emission_indices[df_emission_indices['material'] == fuel_type].iloc[0]['BC_prim']
                     final_bc = primary_bc
                     combined_species = pd.concat(
                         [combined_species, pd.DataFrame({'species': ['BC'], 'EI_species': [final_bc]})],
@@ -1621,7 +1621,7 @@ def run_nasa_cea(df_trajaerodata, df_emission_factors, df_material_data, scenari
     except Exception as e:
         handle_error(e, "run_nasa_cea", "Error in NASA CEA main function.")
 
-def run_nasa_cea_scarab(df_trajaerodata, df_emission_factors, df_material_data, scenario_name):
+def run_nasa_cea_scarab(df_trajaerodata, df_emission_indices, df_material_data, scenario_name):
     try:
         # Initialize results
         init_directory()
@@ -1657,15 +1657,15 @@ def run_nasa_cea_scarab(df_trajaerodata, df_emission_factors, df_material_data, 
             elif nox_method == "cantera":
                 total_nox_emissions = _cantera_air_nox_block(filtered_rows_all, skip_idx=any_dm_positive)
 
-        df_emission_factors = df_emission_factors.copy()
-        if 'altitude_interval' in df_emission_factors.columns:
-            df_emission_factors['altitude_interval'] = df_emission_factors['altitude_interval'].apply(
+        df_emission_indices = df_emission_indices.copy()
+        if 'altitude_interval' in df_emission_indices.columns:
+            df_emission_indices['altitude_interval'] = df_emission_indices['altitude_interval'].apply(
                 lambda x: [float(i) for i in literal_eval(x)] if isinstance(x, str) else x
             )
-        meta_cols = [c for c in ['material', 'method', 'altitude_interval'] if c in df_emission_factors.columns]
-        species_cols = [c for c in df_emission_factors.columns if c not in meta_cols]
+        meta_cols = [c for c in ['material', 'method', 'altitude_interval'] if c in df_emission_indices.columns]
+        species_cols = [c for c in df_emission_indices.columns if c not in meta_cols]
         if species_cols:
-            df_emission_factors[species_cols] = df_emission_factors[species_cols].apply(pd.to_numeric, errors='coerce').fillna(0.0)
+            df_emission_indices[species_cols] = df_emission_indices[species_cols].apply(pd.to_numeric, errors='coerce').fillna(0.0)
 
         # Material emissions for rows with material massflow
         for idx, row in filtered_rows.iterrows():
@@ -1771,8 +1771,8 @@ def run_nasa_cea_scarab(df_trajaerodata, df_emission_factors, df_material_data, 
                 cea_success = False
 
                 if df_material_massfractions.empty:
-                    # get_material_data() already printed why; use the emission-factor fallback
-                    print(f"Skipping NASA CEA for material '{mat_name}' (no material data); using {emission_factor_method} emission factors.")
+                    # get_material_data() already printed why; use the emission-index fallback
+                    print(f"Skipping NASA CEA for material '{mat_name}' (no material data); using {emission_index_method} emission indices.")
                     attempt_range = []
                 else:
                     # Apply threshold to material species
@@ -1781,7 +1781,7 @@ def run_nasa_cea_scarab(df_trajaerodata, df_emission_factors, df_material_data, 
                     ]
                     attempt_range = range(2)
 
-                # Retry once with t_ab clamped to max(t_mat, t_air) before using emission factors
+                # Retry once with t_ab clamped to max(t_mat, t_air) before using emission indices
                 for attempt in attempt_range:
                     input_file_path = str(afterburning_filename)
                     output_file_path = str(afterburning_filename)
@@ -1860,7 +1860,7 @@ def run_nasa_cea_scarab(df_trajaerodata, df_emission_factors, df_material_data, 
                             print(f"NASA CEA error: {e} at time {time}s and material {mat_name}. Retrying with t_ab = max(t_mat, t_air).")
                             t_ab = max(t_mat, t_air)
                         else:
-                            print(f"NASA CEA error: {e} at time {time}s and material {mat_name}. Using {emission_factor_method} emission factors.")
+                            print(f"NASA CEA error: {e} at time {time}s and material {mat_name}. Using {emission_index_method} emission indices.")
 
                 if idx in hp_temps:
                     # 'hp': massflow-weighted mean of the CEA output temperatures of the materials in this row
@@ -1871,23 +1871,23 @@ def run_nasa_cea_scarab(df_trajaerodata, df_emission_factors, df_material_data, 
 
                 if not cea_success:
                     # Fallback: stoichiometric EF for THIS material
-                    if 'altitude_interval' in df_emission_factors.columns:
-                        df_emission_factor_material = df_emission_factors[(df_emission_factors['material'] == mat_name) & (df_emission_factors['method'] == emission_factor_method)]
-                        print(f"Using emission factors for material {mat_name} at altitude {altitude}")
+                    if 'altitude_interval' in df_emission_indices.columns:
+                        df_emission_index_material = df_emission_indices[(df_emission_indices['material'] == mat_name) & (df_emission_indices['method'] == emission_index_method)]
+                        print(f"Using emission indices for material {mat_name} at altitude {altitude}")
 
-                        altitude_interval_match = df_emission_factor_material[
-                            df_emission_factor_material['altitude_interval'].apply(
+                        altitude_interval_match = df_emission_index_material[
+                            df_emission_index_material['altitude_interval'].apply(
                                 lambda x: x[0] <= altitude <= x[1] if isinstance(x, list) else False
                             )
                         ]
 
                         if altitude_interval_match.empty:
-                            print(f"No matching emission factors for altitude {altitude} and material {mat_name}")
+                            print(f"No matching emission indices for altitude {altitude} and material {mat_name}")
                             continue
 
-                        emission_factors_row = altitude_interval_match.iloc[0]
-                        df_ei = emission_factors_row.drop(
-                            [c for c in ['material', 'method', 'altitude_interval'] if c in emission_factors_row.index]
+                        emission_indices_row = altitude_interval_match.iloc[0]
+                        df_ei = emission_indices_row.drop(
+                            [c for c in ['material', 'method', 'altitude_interval'] if c in emission_indices_row.index]
                         ).astype(float).fillna(0)
 
                         combined_species = pd.DataFrame(columns=['species', 'EI_species'])
@@ -1899,9 +1899,9 @@ def run_nasa_cea_scarab(df_trajaerodata, df_emission_factors, df_material_data, 
                                 )
 
                         # Optional BC addition
-                        if calculate_black_carbon and 'BC_prim' in df_emission_factors.columns:
+                        if calculate_black_carbon and 'BC_prim' in df_emission_indices.columns:
                             try:
-                                primary_bc = df_emission_factors[df_emission_factors['material'] == mat_name].iloc[0]['BC_prim']
+                                primary_bc = df_emission_indices[df_emission_indices['material'] == mat_name].iloc[0]['BC_prim']
                                 combined_species = pd.concat(
                                     [combined_species, pd.DataFrame({'species': ['BC'], 'EI_species': [primary_bc]})],
                                     ignore_index=True
@@ -2436,7 +2436,7 @@ def _cantera_air_nox_block(filtered_rows_all, skip_idx=None):
 
 
 #### Cantera Material Combustion - DEBRISK/Drama Main Function #############################
-def run_cantera(df_trajaerodata, df_emission_factors, df_material_data, scenario_name):
+def run_cantera(df_trajaerodata, df_emission_indices, df_material_data, scenario_name):
     """Cantera equivalent of run_nasa_cea(), material combustion via cea_species.yaml."""
     try:
         init_directory()
@@ -2494,17 +2494,17 @@ def run_cantera(df_trajaerodata, df_emission_factors, df_material_data, scenario
                     total_emissions = pd.concat([total_emissions, combined_species], ignore_index=True)
                     cantera_success = True
                 except Exception as e:
-                    print(f"Cantera material equilibrium error: {e} at time {time}s and material {mat_name}. Using {emission_factor_method} emission factors.")
+                    print(f"Cantera material equilibrium error: {e} at time {time}s and material {mat_name}. Using {emission_index_method} emission indices.")
             else:
-                print(f"Skipping Cantera for material '{mat_name}' (no material data); using {emission_factor_method} emission factors.")
+                print(f"Skipping Cantera for material '{mat_name}' (no material data); using {emission_index_method} emission indices.")
 
             if not cantera_success:
-                df_emission_factor_material = df_emission_factors[
-                    (df_emission_factors['material'] == mat_name) &
-                    (df_emission_factors['method'] == emission_factor_method)
+                df_emission_index_material = df_emission_indices[
+                    (df_emission_indices['material'] == mat_name) &
+                    (df_emission_indices['method'] == emission_index_method)
                 ]
-                altitude_interval_match = df_emission_factor_material[
-                    df_emission_factor_material['altitude_interval'].apply(
+                altitude_interval_match = df_emission_index_material[
+                    df_emission_index_material['altitude_interval'].apply(
                         lambda x: (
                             ast.literal_eval(x)[0] <= float(altitude) <= ast.literal_eval(x)[1]
                             if isinstance(x, str) else x[0] <= float(altitude) <= x[1]
@@ -2512,10 +2512,10 @@ def run_cantera(df_trajaerodata, df_emission_factors, df_material_data, scenario
                     )
                 ]
                 if altitude_interval_match.empty:
-                    print(f"No matching emission factors for altitude {altitude} and material {mat_name}")
+                    print(f"No matching emission indices for altitude {altitude} and material {mat_name}")
                     continue
-                emission_factors_row = altitude_interval_match.iloc[0]
-                df_species_mass = emission_factors_row.drop(
+                emission_indices_row = altitude_interval_match.iloc[0]
+                df_species_mass = emission_indices_row.drop(
                     ['material', 'method', 'altitude_interval']
                 ).astype(float).fillna(0)
                 combined_species = pd.DataFrame(columns=['species', 'EI_species'])
@@ -2560,7 +2560,7 @@ def run_cantera(df_trajaerodata, df_emission_factors, df_material_data, scenario
 
 
 #### Cantera Material Combustion - SCARAB Main Function #####################################
-def run_cantera_scarab(df_trajaerodata, df_emission_factors, df_material_data, scenario_name):
+def run_cantera_scarab(df_trajaerodata, df_emission_indices, df_material_data, scenario_name):
     """Cantera equivalent of run_nasa_cea_scarab(), see run_cantera()."""
     try:
         init_directory()
@@ -2587,9 +2587,9 @@ def run_cantera_scarab(df_trajaerodata, df_emission_factors, df_material_data, s
         total_nox_emissions = (_cantera_air_nox_block(filtered_rows_all, skip_idx=any_dm_positive)
                                if calculate_nox else pd.DataFrame())
 
-        df_emission_factors = df_emission_factors.copy()
-        if 'altitude_interval' in df_emission_factors.columns:
-            df_emission_factors['altitude_interval'] = df_emission_factors['altitude_interval'].apply(
+        df_emission_indices = df_emission_indices.copy()
+        if 'altitude_interval' in df_emission_indices.columns:
+            df_emission_indices['altitude_interval'] = df_emission_indices['altitude_interval'].apply(
                 lambda x: [float(i) for i in ast.literal_eval(x)] if isinstance(x, str) else x
             )
 
@@ -2645,26 +2645,26 @@ def run_cantera_scarab(df_trajaerodata, df_emission_factors, df_material_data, s
                         total_emissions = pd.concat([total_emissions, combined_species], ignore_index=True)
                         cantera_success = True
                     except Exception as e:
-                        print(f"Cantera material equilibrium error: {e} at time {time}s and material {mat_name}. Using {emission_factor_method} emission factors.")
+                        print(f"Cantera material equilibrium error: {e} at time {time}s and material {mat_name}. Using {emission_index_method} emission indices.")
                 else:
-                    print(f"Skipping Cantera for material '{mat_name}' (no material data); using {emission_factor_method} emission factors.")
+                    print(f"Skipping Cantera for material '{mat_name}' (no material data); using {emission_index_method} emission indices.")
 
                 if not cantera_success:
-                    df_emission_factor_material = df_emission_factors[
-                        (df_emission_factors['material'] == mat_name) &
-                        (df_emission_factors['method'] == emission_factor_method)
+                    df_emission_index_material = df_emission_indices[
+                        (df_emission_indices['material'] == mat_name) &
+                        (df_emission_indices['method'] == emission_index_method)
                     ]
-                    altitude_interval_match = df_emission_factor_material[
-                        df_emission_factor_material['altitude_interval'].apply(
+                    altitude_interval_match = df_emission_index_material[
+                        df_emission_index_material['altitude_interval'].apply(
                             lambda x: x[0] <= altitude <= x[1] if isinstance(x, list) else False
                         )
                     ]
                     if altitude_interval_match.empty:
-                        print(f"No matching emission factors for altitude {altitude} and material {mat_name}")
+                        print(f"No matching emission indices for altitude {altitude} and material {mat_name}")
                         continue
-                    emission_factors_row = altitude_interval_match.iloc[0]
-                    df_ei = emission_factors_row.drop(
-                        [c for c in ['material', 'method', 'altitude_interval'] if c in emission_factors_row.index]
+                    emission_indices_row = altitude_interval_match.iloc[0]
+                    df_ei = emission_indices_row.drop(
+                        [c for c in ['material', 'method', 'altitude_interval'] if c in emission_indices_row.index]
                     ).astype(float).fillna(0)
                     combined_species = pd.DataFrame(columns=['species', 'EI_species'])
                     for species, mass in df_ei.items():
@@ -2784,4 +2784,20 @@ def run_nasa_cea_bal(df_trajaerodata, df_scenarios, scenario_name):
     except Exception as e:
         handle_error(e, "run_nasa_cea_bal", "Error in NASA CEA main function.")
 
+#endregion
+
+
+#region: #### Deprecated names (REAT V1.0.0) ####
+def emission_factors(*args, **kwargs):
+    """Deprecated since V1.1.0, use emission_indices()."""
+    from scripts.config_compat import deprecation_warning
+    deprecation_warning("emissions.emission_factors() is deprecated, use emissions.emission_indices().")
+    return emission_indices(*args, **kwargs)
+
+
+def emission_factors_scarab(*args, **kwargs):
+    """Deprecated since V1.1.0, use emission_indices_scarab()."""
+    from scripts.config_compat import deprecation_warning
+    deprecation_warning("emissions.emission_factors_scarab() is deprecated, use emissions.emission_indices_scarab().")
+    return emission_indices_scarab(*args, **kwargs)
 #endregion

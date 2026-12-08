@@ -146,8 +146,8 @@ compress_lon = .5                   # Spatial bin width in longitude [deg]
 #### General Emission Config ####
 #-------------------------------------
 calculate_emissions = True         # Include emission calculation in the trajectory run
-use_emission_factors = True         # Tabulated factors from emission_factors.xlsx
-emission_factor_method = "elemental"  # "stoichiometric" or "elemental"
+use_emission_indices = True         # Tabulated indices from emission_indices.xlsx
+emission_index_method = "elemental"  # "stoichiometric" or "elemental"
 use_nasa_cea = True                 # Material combustion via NASA CEA
 use_cantera = False                 # Material combustion via Cantera instead of NASA CEA
 calculate_nox = True                # Air shock NOx
@@ -213,8 +213,8 @@ output_data_compression_name = "COMP_"
 #### Filenames ####
 #-------------------------------------
 nasa_cea_exe = 'FCEA2.exe'
-file_name_emission_factors = 'emission_factors.xlsx'
-sheet_name_emission_factors = 'Emission_Factors'
+file_name_emission_indices = 'emission_indices.xlsx'
+sheet_name_emission_indices = 'Emission_Indices'
 
 file_name_scenarios = 'scenarios.xlsx'
 file_name_scenarios = os.environ.get("REAT_SCENARIO_FILE", file_name_scenarios)  # optional override by environment variable
