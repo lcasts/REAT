@@ -579,11 +579,20 @@ def pydrama(df_scenarios,scenario_name):
                     colors.END
                 )
 
+        # Own model: any folder input_data/<generic_model>/SARA/REENTRY/input/objects.xml (e.g. saved in the GUI)
+        elif os.path.isfile(os.path.join(input_data_folder_path, str(generic_model), "SARA", "REENTRY", "input", "objects.xml")):
+            gm_folder_path = os.path.join(input_data_folder_path, str(generic_model))
+            gm_input_data_folder = os.path.join(gm_folder_path, "SARA", "REENTRY", "input")
+            gm_input_file_paths = {"objects": os.path.join(gm_input_data_folder, "objects.xml")}
+            print(colors.BOLD + colors.GREEN + f"PyDrama: Own model '{generic_model}' from '{gm_folder_path}'." + colors.END)
+
         # Error when invalid generic model selected
         else:
             raise ValueError(
                 colors.BOLD + colors.RED +
-                f"PyDrama ERROR: Unsupported Generic Model '{generic_model}' selected! Please choose a valid model from {list(valid_generic_models.keys())}." +
+                f"PyDrama ERROR: Unsupported Generic Model '{generic_model}' selected! Please choose a valid model from "
+                f"{list(valid_generic_models.keys())} or put an own model into "
+                f"input_data/{generic_model}/SARA/REENTRY/input/objects.xml." +
                 colors.END
             )
         
@@ -867,6 +876,13 @@ def pydrama(df_scenarios,scenario_name):
                           f"{break_up_altitude} m in {n_triggers} triggers." + colors.END)
                 else:
                     print(colors.BOLD + colors.GREEN + f"PyDrama: Copied '{key}' from Generic Model '{generic_model}' (no scaling)." + colors.END)
+
+        if generic_model not in valid_generic_models:
+            # Own model: copied without scaling, break-up altitudes as written in its objects.xml
+            for key, gm_file in gm_input_file_paths.items():
+                shutil.copy2(gm_file, sc_input_file_paths[key])
+            print(colors.BOLD + colors.GREEN + f"PyDrama: Copied own model '{generic_model}' (no scaling, "
+                  f"break-up altitudes of its objects.xml)." + colors.END)
 
         print(colors.BOLD + colors.GREEN + "PyDrama: Scenario Model Update completed successfully." + colors.END)
     except Exception as e:

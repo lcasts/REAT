@@ -109,7 +109,27 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 
 The dissertation varies `x_ab` from 1.1 to 16; the default is 4.
 
-### 5. **Optional Utilities**
+### 5. **Graphical User Interface (optional, beta)**
+
+A browser GUI (Streamlit) for single runs, x_ab studies, result plots and the DRAMA models. `main.py` and `config.py` work as before; the GUI does not change `config.py`.
+
+1. Install the GUI modules (in addition to `requirements.txt` and DRAMA):
+   ```bash
+   pip install -r requirements_gui.txt
+   ```
+2. Start the GUI in the REAT folder:
+   ```bash
+   streamlit run gui.py
+   ```
+   The GUI opens in the browser (http://localhost:8501). Language: English or German (sidebar).
+
+- **Input**: scenario (row of `scenarios.xlsx` or own values), trajectory method (PyDrama, OwnDrama, OwnScarab, OwnDebrisk, Ballistic, OwnBallistic with upload of a trajectory CSV), emission method (emission indices or NASA CEA, x_ab, temperature factor, wake run) and run. Several x_ab values start an x_ab study. A run can be cancelled.
+- **DRAMA model**: 3D view of `objects.xml` (cylinders, cones, rings and boxes with their position and rotation), editable tables of the objects and connections (mass, dimensions, material, break-up altitude), total mass and mass per REAT material. Changes are saved as an own model `input_data/<name>_Tumbling` or `_Fixed` (the suffix sets the attitude) or overwrite the model with a backup `objects.xml.bak_<time>`. Own models can be used with PyDrama; they are not scaled and keep their own break-up altitudes.
+- **Results**: trajectory (altitude, mass, ground track), emissions per species and material, altitude profile, log, settings and download of all files as ZIP.
+
+Each GUI run is stored in `output_data/gui/<date>_<scenario>/` with `run_settings.json`, the scenario file, the log and the output folders. The coastlines of the ground track are from Natural Earth (public domain).
+
+### 6. **Optional Utilities**
 
 - To clean up the output folder:
   ```bash
@@ -141,19 +161,26 @@ The dissertation varies `x_ab` from 1.1 to 16; the default is 4.
 │   ├── data_raw/               # Raw output files
 │   ├── emissions/              # Emission results
 │   ├── trajectory/             # Trajectory and atmospheric data
+│   ├── gui/                    # GUI runs
 ├── scripts/                    # Helper scripts
 │   ├── cea_interface.py        # Runs NASA CEA (open-source v3.3.4 or FCEA2) and reads its output
 │   ├── config_compat.py        # Old config names and defaults for options added in V1.1.0
 │   ├── data_processing.py
 │   ├── emissions.py
 │   ├── get_cea.py              # Downloads NASA CEA v3.3.4 for Linux and macOS
+│   ├── gui_drama.py            # GUI: read, check and write DRAMA objects.xml
+│   ├── gui_i18n.py             # GUI: German texts
+│   ├── gui_runner.py           # GUI: runs main.py with the settings of a GUI run
+│   ├── gui_data/               # GUI: coastlines (Natural Earth)
 │   └── trajectory.py
 ├── changelog.txt               # Version history
+├── gui.py                      # Graphical user interface (Streamlit, beta)
 ├── cleanup_output_data.py      # Script to clear output data
 ├── LICENSE                     # Software License Agreement
 ├── main.py                     # Main entry point for the tool
 ├── README.md                   # Main README
-└── requirements.txt            # Required Python Modules
+├── requirements.txt            # Required Python Modules
+└── requirements_gui.txt        # Additional modules for the GUI
 ```
 
 ---
