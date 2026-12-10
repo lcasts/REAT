@@ -74,12 +74,13 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 
 3. **Install DRAMA Python Module**
 
-   - Install DRAMA python module from an existing DRAMA installation. DRAMA is available under https://sdup.esoc.esa.int/drama/ for download. REAT supports DRAMA 4.x (tested with 4.1.0) and DRAMA 3.x (tested with 3.1.1).
+   - Install DRAMA python module from an existing DRAMA installation. DRAMA is available under https://sdup.esoc.esa.int/drama/ for download. REAT supports DRAMA 4.x (tested with 4.1.0 and 4.1.4) and DRAMA 3.x (tested with 3.1.1).
    - Install the python DRAMA module:
      ```bash
      pip install "<DRAMA installation directory>/TOOLS/drama_python_package"   # DRAMA 4.x
      pip install "<DRAMA installation directory>/TOOLS/python_package"         # DRAMA 3.x
      ```
+   - If the DRAMA installation directory is write-protected (e.g. `C:\Program Files`), pip cannot build the package there; copy the folder `drama_python_package` to a writable place and install it from the copy.
    - DRAMA 4 (SARA with SESAM 2.2) writes additional columns into the trajectory and aerothermal files (`DynPressure [Pa]`, `Load Factor [g]`, `Rad Cooling [W]`). REAT reads the column names from the file header, so results of both versions (PyDrama and OwnDrama) can be read. For Example_Falcon_9_pyDRAMA DRAMA 4.1.0 gives 1.4 % less ablated mass than DRAMA 3.1.1 (total emissions with NASA CEA +3.2 %); these are differences of the DRAMA versions.
 
 4. **Execute the Main Script**
