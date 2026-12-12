@@ -15,12 +15,20 @@ scenario_folder = "input_data/scenarios/"
 # File extensions to delete in current directory
 extensions_to_delete = [".inp", ".out", ".plt"]
 
+# Files in the current directory left by DRAMA runs (default model of the DRAMA package)
+files_to_delete = ["objects.xml"]
+
+# Files kept in the cleaned folders (placeholders for git)
+keep_files = [".gitkeep", ".gitignore"]
+
 
 def delete_files_in_folders(folder_list):
     for folder in folder_list:
         if os.path.exists(folder):
             for root, dirs, files in os.walk(folder):
                 for file in files:
+                    if file in keep_files:
+                        continue
                     file_path = os.path.join(root, file)
                     try:
                         os.remove(file_path)
@@ -32,6 +40,8 @@ def delete_folder_with_subfolders(folder):
     if os.path.exists(folder):
         for item in os.listdir(folder):
             item_path = os.path.join(folder, item)
+            if item in keep_files:
+                continue
             try:
                 if os.path.isdir(item_path):
                     shutil.rmtree(item_path)
@@ -64,6 +74,9 @@ def main():
         delete_files_in_folders(folders)
         delete_folder_with_subfolders(scenario_folder)
         delete_files_in_current_dir(extensions_to_delete)
+        for file in files_to_delete:
+            if os.path.isfile(file):
+                os.remove(file)
         print("Files and folders deleted successfully.")
     else:
         print("Operation canceled. No files were deleted.")

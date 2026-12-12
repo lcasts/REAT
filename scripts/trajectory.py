@@ -891,6 +891,9 @@ def pydrama(df_scenarios,scenario_name):
         raise
     
     # 04 - Run PyDrama Simulation
+    # The DRAMA package writes its default objects.xml into the working directory; it is removed after the run
+    stray_objects = os.path.abspath("objects.xml")
+    stray_objects_existed = os.path.exists(stray_objects)
     try:
         # Setup model and config
         mymodel = sara.get_model(project=scenario_folder_path)
@@ -988,6 +991,12 @@ def pydrama(df_scenarios,scenario_name):
         handle_error(e, "pydrama", "Error while running PyDrama Simulation.")
         # Re-raise so an incomplete run folder is not processed, main.py skips the scenario
         raise
+    finally:
+        if not stray_objects_existed and os.path.isfile(stray_objects):
+            try:
+                os.remove(stray_objects)
+            except OSError:
+                pass
 
     # 05 - Rename PyDrama Results Folder
     try:

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+
+# Run results of PyDrama/OwnDrama scenarios (folder kept by .gitkeep)
+input_data/scenarios/*
+!input_data/scenarios/.gitkeep
+
+# Default model written by the DRAMA package into the working directory
+/objects.xml
