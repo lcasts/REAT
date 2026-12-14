@@ -2,7 +2,7 @@
 
 ### _Re-entry Emission Assessment Tool_
 
-REAT is a Python-based tool licensed under the GNU Affero General Public License v3.0. The licence can be found in LICENSE. For licensing outside the AGPL v3.0 (e.g. use in closed-source or commercial software), please contact jan-steffen.fischer[at]irs.uni-stuttgart.de. It is designed to calculate the global emissions of specified re-entering space transportation vehicles. By combining trajectory simulation, atmospheric modeling, emission inventories, and optional integrating NASA's Chemical Equilibrium Analysis (CEA), it provides detailed insights into re-entry vehicle emissions. The program is highly customizable and supports both simplified and advanced emission calculations. It should be noted that the re-entry and emission calculation is currently subject to great uncertainties and therefore the results should be considered with caution.
+REAT is a Python-based tool licensed under the GNU Affero General Public License v3.0. The licence can be found in LICENSE. For licensing outside the AGPL v3.0 (e.g. use in closed-source or commercial software), please contact jan-steffen.fischer[at]ecodeltav.com. It is designed to calculate the global emissions of specified re-entering space transportation vehicles. By combining trajectory simulation, atmospheric modeling, emission inventories, and optional integrating NASA's Chemical Equilibrium Analysis (CEA), it provides detailed insights into re-entry vehicle emissions. The program is highly customizable and supports both simplified and advanced emission calculations. It should be noted that the re-entry and emission calculation is currently subject to great uncertainties and therefore the results should be considered with caution.
 REAT is a scientific project and if you use it for publications or presentations in science, please support the project by citing the tool as following:
 Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoulas, Re-entry Emission Assessment Tool (REAT), Version 1.1.0. University of Stuttgart. 2026. Available: https://github.com/lcasts/REAT
 
@@ -14,6 +14,9 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 - **Atmospheric modeling**: Integrates environmental data from pymsis module based on NRLMSIS from Emmert et al. 2021 for accurate analysis.
 - **Emission analysis**: Computes emissions either using Emission Indices or NASA CEA or Cantera.
 - **Customizable scenarios**: Easily specify re-entries, stages, and analysis parameters.
+- **DRAMA models**: Generic models (F9, GM1, GM2) scaled to the scenario or own models used unscaled with their own break-up altitudes.
+- **Emission indices from the READ inventory**: Emission index method `REAT` with mean emission indices per material and 5 km altitude band.
+- **Graphical user interface (beta)**: Browser GUI for single runs, x_ab studies, result plots and editing of DRAMA models.
 
 ---
 
@@ -33,10 +36,10 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
   - All Excel Files include an extra README sheet for further informations.
   - `config.py`: Core configuration file to customize analysis.
   - `emission_indices.xlsx` Definition of the emission indices for simplified calculation for a specific method and altitude (called `emission_factors.xlsx` before V1.1.0; old file, sheet and config names still work with a warning).
-  - `material_data.xlxs` Definition of the structural materials and their composition for emission calculation.
+  - `material_data.xlsx` Definition of the structural materials and their composition for emission calculation.
   - `scenarios.xlsx` Definition of the re-entry initial state and vehicle parameters (optional columns `A_ref` and `A_ref_axial` for the broadside and nose-on reference areas of ballistic entries).
   - `aero_data.xlsx` Angle-of-attack schedule and C_D/L/D tables for ballistic entries.
-  - `trajectory.csv` Example file which contains the definition of the trajectory for own inputs 
+  - `example_trajectory_ballistic.csv` Example file which contains the definition of the trajectory for own inputs (OwnBallistic)
 
 ### 2. **Customize Configurations**
 
@@ -49,7 +52,7 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 
 ### 3. **Run the Program**
 
-1. **Set Up the Virtual Environment**
+1. **Set Up the Virtual Environment** (tested with Python 3.13)
 
    - Create a virtual environment (if not already created):
      ```bash
@@ -58,11 +61,11 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
    - Activate the virtual environment:
      - On Windows:
        ```bash
-       venv\Scripts\activate
+       .venv\Scripts\activate
        ```
      - On macOS/Linux:
        ```bash
-       source venv/bin/activate
+       source .venv/bin/activate
        ```
 
 2. **Install Required Python Modules**
@@ -93,8 +96,8 @@ Jan-Steffen Fischer and Sebastian Winterhoff and Felix Dorn and Stefanos Fasoula
 5. **View the Results**
    - Results will be saved in the `output_data` folder:
      - **`data_raw/`**: Contains the raw data files.
-     - **`emissions/`**: Contains emissions data for all timesteps in Excel format. With `all_scenarios = False` the file names get the suffix `_xab_<x_ab>` (e.g. `_xab_1_2`).
-     - **`trajectory/`**: Contains the trajectory data for all timesteps in Excel format.
+     - **`emissions/`**: Contains emissions data for all timesteps as CSV files. With `all_scenarios = False` the file names get the suffix `_xab_<x_ab>` (e.g. `_xab_1_2`).
+     - **`trajectory/`**: Contains the trajectory data for all timesteps as CSV files.
 
 ### 4. **Use Cases**
 
@@ -130,12 +133,21 @@ A browser GUI (Streamlit) for single runs, x_ab studies, result plots and the DR
 
 Each GUI run is stored in `output_data/gui/<date>_<scenario>/` with `run_settings.json`, the scenario file, the log and the output folders. The coastlines of the ground track are from Natural Earth (public domain).
 
+<img src="docs/images/gui_input.png" width="750" alt="REAT GUI: input">
+
+<img src="docs/images/gui_drama.png" width="750" alt="REAT GUI: DRAMA model">
+
+<img src="docs/images/gui_trajectory.png" width="750" alt="REAT GUI: results, trajectory">
+
+<img src="docs/images/gui_emissions.png" width="750" alt="REAT GUI: results, emissions">
+
 ### 6. **Optional Utilities**
 
 - To clean up the output folder:
   ```bash
   python cleanup_output_data.py
   ```
+  It also removes the PyDrama run folders in `input_data/scenarios/` and an `objects.xml` that the DRAMA package may leave in the REAT folder; the `.gitkeep` placeholders are kept.
 
 ---
 
@@ -146,6 +158,7 @@ Each GUI run is stored in `output_data/gui/<date>_<scenario>/` with `run_setting
 ├── input_data/                 # Contains all input files
 │   ├── config.py
 │   ├── cea_species.yaml        # Contains the converted thermo.lib database
+│   ├── F9_Tumbling/, GM1_Tumbling/, GM2_Tumbling/   # Generic DRAMA models (own models: <name>_Tumbling or <name>_Fixed)
 │   ├── drama_model_folder\SARA\REENTRY\input
 │   │   ├── materials.xml       # Contains material data
 │   │   └── objects.xml         # Contains DRAMA model description
@@ -155,6 +168,7 @@ Each GUI run is stored in `output_data/gui/<date>_<scenario>/` with `run_setting
 │   ├── aero_data.xlsx
 │   ├── folder_to_SCARAB_or_DEBRISK_output # Optional
 │   ├── example_trajectory_ballistic.csv  # Optional
+│   ├── scenarios/              # PyDrama model and result folder per scenario (created by the run)
 │   └── Starship_IFT_13_trajectory_reconstructed.csv  # Use case
 ├── NASA_CEA/                   # FCEA2 files (optional, cea_backend = "fcea2")
 │   └── open/                   # Open-source NASA CEA v3.3.4 (Windows build, LICENSE.txt, NOTICE.txt)
@@ -174,7 +188,9 @@ Each GUI run is stored in `output_data/gui/<date>_<scenario>/` with `run_setting
 │   ├── gui_runner.py           # GUI: runs main.py with the settings of a GUI run
 │   ├── gui_data/               # GUI: coastlines (Natural Earth)
 │   └── trajectory.py
+├── docs/images/                # Screenshots of the GUI for this README
 ├── changelog.txt               # Version history
+├── .gitignore
 ├── gui.py                      # Graphical user interface (Streamlit, beta)
 ├── cleanup_output_data.py      # Script to clear output data
 ├── LICENSE                     # Software License Agreement
@@ -218,7 +234,7 @@ Each GUI run is stored in `output_data/gui/<date>_<scenario>/` with `run_setting
       - NOx Emission calculation with either Cantera HP or NASA CEA Shock or HP (if added), defined with the "nox_method" variable.
 
 ## **Acknowledgments**
-- The balistic trajectory calculation code is partly based on a lecture from Adam Pagan and Georg Herdrich
+- The ballistic trajectory calculation code is partly based on a lecture from Adam Pagan and Georg Herdrich
 
 - The authors would like to gratefully acknowledge funding by the German Space Agency DLR, funding reference 50RL2180 from the Federal Ministry for Economic Affairs and Climate Action of Germany based on a decision of the German Bundestag.
 

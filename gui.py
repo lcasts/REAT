@@ -809,6 +809,7 @@ def results_page():
             log = st.checkbox(T("Logarithmic axis"), value=True)
             base_layout(fig, T("Species"), T("Emitted mass [kg]"), height=460)
             fig.update_layout(barmode="group", legend=dict(orientation="h", y=1.08))
+            fig.update_xaxes(type="category")
             if log:
                 fig.update_yaxes(type="log")
             show(fig, key="em_bar")
