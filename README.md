@@ -225,7 +225,7 @@ Each GUI run is stored in `output_data/gui/<date>_<scenario>/` with `run_setting
 ---
 
 ## **Contact**
-- If you have questions, remarks or wishes please contact us under jan-steffen.fischer[at]irs.uni-stuttgart.de
+- If you have questions, remarks or wishes please contact us under jan-steffen.fischer[at]ecodeltav.com
 - For licensing outside the GNU Affero General Public License v3.0 (e.g. use in closed-source or commercial software), please contact the same address.
 
 ---
