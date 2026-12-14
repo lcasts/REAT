@@ -1,6 +1,6 @@
 Changelog containing the version history and information on new features
 
-V1.1.0 (unreleased)
+V1.1.0 (2026-12)
 Added
 - Open-source NASA CEA v3.3.4 (https://github.com/nasa/cea, Apache-2.0) as default CEA backend (cea_backend = "open", cea_open_folder_path), as in LEAT V1.2.0. The Windows x64 build is shipped in NASA_CEA/open/ with LICENSE.txt and NOTICE.txt; scripts/get_cea.py downloads the Linux/macOS builds with SHA-256 check. scripts/cea_interface.py adapts the .inp files (no '*' in species names, long precision, shock reactants as mole fractions) and reads the v3 .out files (tp/hp and shock problems) into the same data as FCEA2. cea_backend = "fcea2" gives results identical to before. Example_Falcon_9_pyDRAMA open vs fcea2: total emissions within 0.001 %, NO within 0.03 % (shock) and 0.00003 % (hp); trace species below 0.02 kg (Cl, Fe compounds) deviate more due to the 5-digit FCEA2 output
 - DRAMA 4.x support (tested with DRAMA 4.1.0, SESAM 2.2.0, and DRAMA 4.1.4, SESAM 2.3.0: PyDrama and OwnDrama with standalone SESAM output; Example_Falcon_9_pyDRAMA 4.1.4 vs 4.1.0: ablated mass and total emissions within 0.01 %): the trajectory and aerothermal files of SARA are read with the column names of their header, so the columns added in DRAMA 4 (DynPressure, Load Factor, Rad Cooling) no longer break the reading; DRAMA 3.x results are read as before (identical results with DRAMA 3.1.1). Example_Falcon_9_pyDRAMA with DRAMA 4.1.0: ablated mass -1.4 %, total emissions (NASA CEA) +3.2 % compared with DRAMA 3.1.1
