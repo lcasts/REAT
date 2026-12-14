@@ -13,8 +13,6 @@ Changed
 - README: Felix Dorn in the citation, version in the citation, contact for licensing outside the AGPL v3.0
 - PyDrama: the default objects.xml that the DRAMA package writes into the working directory is removed after the run
 - cleanup_output_data.py keeps the .gitkeep/.gitignore placeholders (before also deleted) and removes a leftover objects.xml; new .gitignore for __pycache__, the run folders in input_data/scenarios/ and objects.xml
-Fixed
-- Material Elec: the 4.85 wt% of manganese were assigned to molybdenum; material_data.xlsx now has Mn(a) = 4.85 and Mo(cr) = 0, emission_indices.xlsx Mn(at) instead of Mo(at) (elemental) and MnO2 instead of MoO3 (stoichiometric). The emission indices of the method "REAT" for Elec and the READ v1.0.1 inventory were derived with Mo and keep it until the next READ version
 
 V1.0.0 (2026-11)
 Added
